@@ -7,8 +7,11 @@
 | 文件 | 说明 |
 |---|---|
 | `ths_hot_tracker.py` | 抓取脚本（仅用 Python 标准库，无第三方依赖） |
+| `trend_board.py` | 5 日趋势看板生成器（读 history.csv，输出 `trend.html`） |
 | `data/history.csv` | 历史快照（每次抓取追加 40 行：概念 20 + 行业 20） |
 | `dashboard.html` | 最新快照看板（纯单文件 HTML） |
+| `trend.html` | 5 日趋势看板：排名走势（bump chart）、热度走势、排名矩阵、榜单变动洞察 |
+| `index.html` | 入口页，链接到趋势看板与最新快照看板 |
 | `.github/workflows/ths-hot-tracker.yml` | GitHub Actions 定时任务（UTC 07:10 周一至周五 = 北京时间 15:10） |
 
 ## 本地运行
@@ -21,6 +24,13 @@ python ths_hot_tracker.py --no-fetch # 不抓取，仅用已有历史重绘看�
 ## 数据字段（history.csv）
 
 `fetch_time`（北京时间）、`trade_date`、`board_type`（concept/industry）、`rank`、`code`、`name`、`pct`（涨跌幅%）、`heat`（热度值）、`hot_tag`（如「连续46天上榜」）、`limit_tag`（如「9家涨停」）、`etf_code`、`etf_name`、`etf_pct`、`rank_chg`（排名变化，正=上升）。
+
+## 5 日趋势口径
+
+- 只统计周一至周五；周末快照不参与。
+- 每个交易日取 **15:00:00 之后最早的一次快照**作为「收盘快照」；若当天没有 15:00 后的快照，则取当天最后一次。
+- 展示最近 5 个交易日的收盘快照；不足 5 天时，未来交易日显示「待积累」占位。
+- `trend.html` 里的「今日快照演变」用当天全部快照做预览，不代表交易日维度。
 
 ## 数据来源
 

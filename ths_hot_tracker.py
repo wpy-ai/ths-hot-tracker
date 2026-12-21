@@ -355,7 +355,13 @@ def main():
     if not args.no_fetch:
         rows = snapshot()
         write_github_summary(rows)
-    build_dashboard(load_history())
+    history = load_history()
+    build_dashboard(history)
+    try:
+        from trend_board import build_trend_dashboard
+        build_trend_dashboard(history)
+    except Exception as e:  # noqa
+        print("warn: trend dashboard failed:", repr(e), file=sys.stderr)
 
 
 if __name__ == "__main__":

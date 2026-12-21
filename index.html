@@ -2,10 +2,31 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>同花顺热榜 · 板块热度追踪</title>
-<meta http-equiv="refresh" content="0; url=dashboard.html">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同花顺热榜 · 板块追踪</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fa;color:#1b2330;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:56px 20px}
+.logo{display:inline-block;font-size:12px;letter-spacing:.08em;color:#fff;background:#e63946;padding:3px 9px;border-radius:4px;font-weight:600}
+h1{margin:14px 0 6px;font-size:26px}
+p.sub{margin:0 0 28px;color:#7b8596;font-size:13.5px}
+a.card{display:block;background:#fff;border:1px solid #e6eaf1;border-radius:12px;padding:20px 22px;margin-bottom:14px;text-decoration:none;color:inherit;transition:border-color .15s}
+a.card:hover{border-color:#e63946}
+a.card b{display:block;font-size:17px;margin-bottom:4px}
+a.card span{font-size:12.5px;color:#7b8596}
+a.card em{float:right;font-style:normal;color:#e63946;font-weight:700;font-size:13px}
+footer{margin-top:24px;font-size:11.5px;color:#9aa3b2;line-height:1.8}
+</style>
 </head>
 <body>
-<p>正在打开看板… <a href="dashboard.html">dashboard.html</a></p>
+<div class="wrap">
+  <span class="logo">同花顺热榜 · 板块热度追踪</span>
+  <h1>板块热榜数据看板</h1>
+  <p class="sub">数据来源：同花顺 App「热榜 &gt; 板块」公开接口，每个交易日 15:10（北京时间）自动抓取。</p>
+  <a class="card" href="trend.html"><em>推荐</em><b>5 日趋势看板</b><span>连续 5 个交易日排名走势、热度走势、排名矩阵与榜单变动洞察</span></a>
+  <a class="card" href="dashboard.html"><b>最新快照看板</b><span>最近一次抓取的完整榜单：概念 20 + 行业 20，含热度条、关联 ETF、涨停家数</span></a>
+  <footer>数据为公开信息记录与展示，不构成投资建议。</footer>
+</div>
 </body>
 </html>
