@@ -13,6 +13,7 @@ import csv
 import html
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.request
@@ -294,7 +295,23 @@ footer{margin-top:22px;font-size:11.5px;color:#9aa3b2;line-height:1.7}
     print(f"dashboard written: {DASHBOARD}")
 
 
+def sync_repo():
+    """本地手动运行时先拉取云端最新历史，避免 history.csv 分叉（云端跑时无副作用）。"""
+    if not os.path.isdir(os.path.join(ROOT, ".git")):
+        return
+    try:
+        r = subprocess.run(["git", "-C", ROOT, "pull", "--ff-only", "--quiet"],
+                           capture_output=True, text=True, timeout=30)
+        if r.returncode == 0:
+            print("repo synced with remote")
+        else:
+            print("warn: git pull skipped:", (r.stderr or r.stdout).strip()[:200], file=sys.stderr)
+    except Exception as e:  # noqa
+        print("warn: git pull skipped:", e, file=sys.stderr)
+
+
 def snapshot():
+    sync_repo()
     now = datetime.now(CN_TZ)
     fetch_time = now.strftime("%Y-%m-%d %H:%M:%S")
     trade_date = now.strftime("%Y-%m-%d")
