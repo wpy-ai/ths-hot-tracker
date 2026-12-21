@@ -1,0 +1,38 @@
+# 同花顺热榜 · 板块热度追踪
+
+每个交易日收盘后（北京时间 15:10）自动抓取同花顺 App「热榜 > 板块」的**概念板块 / 行业板块**热榜快照，累积历史并生成看板。
+
+## 文件
+
+| 文件 | 说明 |
+|---|---|
+| `ths_hot_tracker.py` | 抓取脚本（仅用 Python 标准库，无第三方依赖） |
+| `data/history.csv` | 历史快照（每次抓取追加 40 行：概念 20 + 行业 20） |
+| `dashboard.html` | 最新快照看板（纯单文件 HTML） |
+| `.github/workflows/ths-hot-tracker.yml` | GitHub Actions 定时任务（UTC 07:10 周一至周五 = 北京时间 15:10） |
+
+## 本地运行
+
+```bash
+python ths_hot_tracker.py            # 抓一次快照 + 写入 history.csv + 重绘 dashboard.html
+python ths_hot_tracker.py --no-fetch # 不抓取，仅用已有历史重绘看板
+```
+
+## 数据字段（history.csv）
+
+`fetch_time`（北京时间）、`trade_date`、`board_type`（concept/industry）、`rank`、`code`、`name`、`pct`（涨跌幅%）、`heat`（热度值）、`hot_tag`（如「连续46天上榜」）、`limit_tag`（如「9家涨停」）、`etf_code`、`etf_name`、`etf_pct`、`rank_chg`（排名变化，正=上升）。
+
+## 数据来源
+
+同花顺热榜公开接口（免费、无需登录）：
+
+- 概念板块：`https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/plate?type=concept`
+- 行业板块：`https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/plate?type=industry`
+
+接口为 App 内部公开接口、无官方文档，字段可能变化；热度值基于用户关注/讨论量，非交易时段也会小幅波动。本项目仅做数据记录与展示，不构成投资建议。
+
+## 注意
+
+- GitHub Actions 的 cron 在高峰期可能延迟几分钟到几十分钟触发。
+- 法定节假日也会触发，会多记一条休市快照（热度可能与上一交易日略有差异），不影响排名。
+- 公开仓库若连续 60 天无人工活动，GitHub 可能自动暂停 schedule，到 Actions 页面手动 Enable / Run workflow 即可恢复。
