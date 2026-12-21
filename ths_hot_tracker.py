@@ -310,6 +310,30 @@ def sync_repo():
         print("warn: git pull skipped:", e, file=sys.stderr)
 
 
+def write_github_summary(rows: list):
+    """云端运行时把当次结果写成 Markdown 摘要，显示在 Actions 运行页面的 Summary 里。"""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path or not rows:
+        return
+    latest_ts = rows[0]["fetch_time"]
+    lines = [f"## 同花顺热榜板块快照 · {latest_ts}（北京时间）", ""]
+    for bt, title in BOARDS:
+        sub = sorted([r for r in rows if r["board_type"] == bt], key=lambda r: int(r["rank"]))[:10]
+        lines += [f"### {title} Top 10", "", "| # | 板块 | 涨跌幅 | 热度 | 状态 |", "|---:|---|---:|---:|---|"]
+        for r in sub:
+            pct = float(r["pct"])
+            chg = int(float(r["rank_chg"] or 0))
+            chg_s = f"▲{chg}" if chg > 0 else (f"▼{abs(chg)}" if chg < 0 else "")
+            tags = " · ".join(x for x in (r["hot_tag"], r["limit_tag"], chg_s) if x)
+            lines.append(
+                f"| {r['rank']} | {r['name']} | {'+' if pct > 0 else ''}{pct:.2f}% | "
+                f"{wan(float(r['heat']))} | {tags} |"
+            )
+        lines.append("")
+    with open(path, "a", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def snapshot():
     sync_repo()
     now = datetime.now(CN_TZ)
@@ -329,7 +353,8 @@ def main():
     ap.add_argument("--no-fetch", action="store_true", help="only rebuild dashboard")
     args = ap.parse_args()
     if not args.no_fetch:
-        snapshot()
+        rows = snapshot()
+        write_github_summary(rows)
     build_dashboard(load_history())
 
 
