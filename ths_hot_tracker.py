@@ -173,6 +173,14 @@ def build_dashboard(history: list):
     if not history:
         print("no history to render")
         return
+    # 剔除休市日（如法定节假日）的重复快照，最新快照看板只展示最近一个真实交易日的数据
+    try:
+        from trend_board import split_trading_days
+        _, closed = split_trading_days(history)
+        if closed:
+            history = [r for r in history if r.get("trade_date") not in set(closed)]
+    except Exception as e:  # noqa
+        print("warn: closed-day filter skipped:", repr(e), file=sys.stderr)
     latest_ts = history[-1]["fetch_time"]
     latest = [r for r in history if r["fetch_time"] == latest_ts]
     trade_date = latest[0]["trade_date"]

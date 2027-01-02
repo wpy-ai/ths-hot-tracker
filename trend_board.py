@@ -50,8 +50,8 @@ def pct_html(v, digits=2):
 # 数据整理
 # ----------------------------------------------------------------------------
 
-def daily_close_snapshots(history):
-    """按交易日聚合，返回最近 5 个交易日的收盘快照。"""
+def _weekday_close_candidates(history):
+    """按日期聚合（仅周一至周五），每天取 15:00:00 后最早一次快照，没有则取当天最后一次。"""
     by_day = defaultdict(lambda: defaultdict(list))
     for r in history:
         d = r.get("trade_date", "")
@@ -62,14 +62,49 @@ def daily_close_snapshots(history):
         if dt.weekday() >= 5:  # 周六/周日不是交易日
             continue
         by_day[d][r["fetch_time"]].append(r)
-    days = []
+    out = []
     for date in sorted(by_day):
         snaps = by_day[date]
         times = sorted(snaps)
         after_close = [t for t in times if t[11:19] >= "15:00:00"]
         pick = after_close[0] if after_close else times[-1]
-        days.append({"date": date, "fetch_time": pick, "rows": snaps[pick], "n_snaps": len(times)})
-    return days[-5:]
+        out.append({"date": date, "fetch_time": pick, "rows": snaps[pick], "n_snaps": len(times)})
+    return out
+
+
+def _pct_map(rows):
+    return {r["code"]: fnum(r["pct"]) for r in rows if r.get("code")}
+
+
+def is_closed_day(rows, prev_rows, min_common=5):
+    """
+    判断某工作日是否休市：当天快照与上一交易日收盘快照相比，
+    所有共同板块的涨跌幅完全一致（行情没变），说明当天没有交易。
+    休市日热度值会漂移导致排名洗牌，但涨跌幅、涨停家数等行情字段与上一交易日逐项相同。
+    """
+    cur, prev = _pct_map(rows), _pct_map(prev_rows)
+    common = [c for c in cur if c in prev]
+    if len(common) < min_common:
+        return False
+    return all(abs(cur[c] - prev[c]) < 1e-6 for c in common)
+
+
+def split_trading_days(history):
+    """返回 (交易日收盘快照列表, 被识别为休市并剔除的日期列表)。"""
+    trading, closed = [], []
+    prev_rows = None
+    for d in _weekday_close_candidates(history):
+        if prev_rows is not None and is_closed_day(d["rows"], prev_rows):
+            closed.append(d["date"])
+            continue
+        trading.append(d)
+        prev_rows = d["rows"]
+    return trading, closed
+
+
+def daily_close_snapshots(history, total=5):
+    """返回最近 total 个交易日（自动剔除休市日）的收盘快照。"""
+    return split_trading_days(history)[0][-total:]
 
 
 def future_columns(days, total=5):
@@ -185,7 +220,8 @@ def board_table(board_type, title, days, columns, active=False):
 
 
 def build_trend_dashboard(history):
-    days = daily_close_snapshots(history)
+    days, closed_dates = split_trading_days(history)
+    days = days[-5:]
     if not days:
         page = ('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>5日趋势看板</title></head>'
                 '<body style="font-family:sans-serif;padding:40px;color:#1b2330"><h1>5 日趋势看板</h1>'
@@ -268,6 +304,10 @@ document.querySelectorAll('.tab').forEach(function(btn){
 });
 """
 
+    closed_note = ""
+    if closed_dates:
+        closed_note = (" 已自动剔除休市日快照：" + "、".join(closed_dates) +
+                       "（当天与上一交易日各板块涨跌幅完全一致，判定为未开盘，不占交易日列）。")
     body = f'''
 <div class="wrap">
   <header>
@@ -287,7 +327,7 @@ document.querySelectorAll('.tab').forEach(function(btn){
   </div>
   {panels}
   <footer>
-    口径：只统计周一至周五；每个交易日取 15:00 之后最早一次快照作为「收盘快照」（周末快照不计入）。
+    口径：只统计真实交易日（周末及休市日不占列）；每个交易日取 15:00 之后最早一次快照作为「收盘快照」。{esc(closed_note)}
     数据来自同花顺热榜板块公开接口，与 App 内「热榜 &gt; 板块」同源；热度值为用户关注/讨论量的相对值。
     本页仅为数据记录与展示，不构成投资建议。
   </footer>
